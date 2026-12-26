@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Picker from "../components/Picker";
 import { Link, useNavigate } from "react-router-dom";
 import Icon from "../components/Icon";
 import CoinLogo from "../components/CoinLogo";
@@ -51,10 +52,7 @@ function AlertForm({ initial, presetCoin, onClose }) {
     <Modal eyebrow="Price alert" title={editing ? "Edit alert" : "Create alert"} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <Field label="Asset" htmlFor="a-coin" error={err.coinId} hint={coin ? `Current price ${formatPrice(coin.current_price)}` : undefined}>
-          <select id="a-coin" value={f.coinId} onChange={set("coinId")} disabled={editing} data-autofocus>
-            <option value="">Select an asset</option>
-            {coins.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.symbol.toUpperCase()})</option>)}
-          </select>
+          <Picker id="a-coin" value={f.coinId} onChange={(v) => set("coinId")({ target: { value: v } })} coins={coins} disabled={editing} />
         </Field>
         <Field label="Condition" htmlFor="a-type">
           <Segmented label="Condition" value={f.type} onChange={(type) => setF((s) => ({ ...s, type, target: "" }))} options={TYPES.map((t) => ({ value: t.id, label: t.label }))} />

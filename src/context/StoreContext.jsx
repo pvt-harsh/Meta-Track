@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { flat } from "../lib/sanitize";
 import { readStorage, writeStorage } from "../lib/storage";
 import { formatPercent, formatPrice } from "../lib/format";
 import { useAuth } from "./AuthContext";
@@ -211,8 +212,8 @@ export function StoreProvider({ children }) {
     const ok = (o) => o && typeof o === "object";
     patch((d) => ({
       watchlist: arr(json.watchlist).filter((x) => typeof x === "string").slice(0, 500),
-      portfolio: arr(json.portfolio).filter((p) => ok(p) && typeof p.coinId === "string" && Number(p.quantity) > 0 && Number(p.buyPriceUsd) >= 0).map((p) => ({ ...p, id: p.id || uid8() })),
-      alerts: arr(json.alerts).filter((a) => ok(a) && typeof a.coinId === "string" && ["above", "below", "change"].includes(a.type) && Number(a.target) > 0).map((a) => ({ ...a, id: a.id || uid8() })),
+      portfolio: arr(json.portfolio).filter((p) => ok(p) && typeof p.coinId === "string" && Number(p.quantity) > 0 && Number(p.buyPriceUsd) >= 0).filter((p) => Number.isFinite(Number(p.quantity) + Number(p.buyPriceUsd))).map((p) => ({ ...flat(p), id: typeof p.id === "string" ? p.id : uid8() })),
+      alerts: arr(json.alerts).filter((a) => ok(a) && typeof a.coinId === "string" && ["above", "below", "change"].includes(a.type) && Number(a.target) > 0).filter((a) => Number.isFinite(Number(a.target))).map((a) => ({ ...flat(a), id: typeof a.id === "string" ? a.id : uid8() })),
       notifications: d.notifications,
       activity: withActivity(d, log("Imported data from a MetaTrack export", "/account")),
     }));

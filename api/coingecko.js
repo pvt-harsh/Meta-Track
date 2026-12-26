@@ -8,6 +8,8 @@ const ALLOWED = [
   /^\/simple\/price$/,
 ];
 
+const PARAMS = new Set(["vs_currency", "vs_currencies", "ids", "order", "per_page", "page", "sparkline", "price_change_percentage", "locale", "days", "interval"]);
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -30,10 +32,14 @@ export default async function handler(req, res) {
   try {
     const url = new URL(`${API_BASE}${normalized}`);
     for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
+      // Unknown parameters are dropped so they cannot be used to bypass the cache and drain the API quota.
+      if (PARAMS.has(key) && value !== undefined && value !== null) url.searchParams.set(key, String(value));
     }
 
-    const upstream = await fetch(url, { headers: { "x-cg-demo-api-key": apiKey } });
+    const upstream = await fetch(url, {
+      headers: { "x-cg-demo-api-key": apiKey },
+      signal: AbortSignal.timeout(8000),
+    });
     const data = await upstream.json().catch(() => ({}));
 
     if (upstream.ok) res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");

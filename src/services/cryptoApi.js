@@ -25,12 +25,16 @@ function buildDirectUrl(path, params) {
 
 async function fetchJson(url) {
   const response = await fetch(url);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
+  const data = await response.json().catch(() => null);
+  // No JSON, or a 500/501 "not configured": there is no usable API at this address.
+  const unavailable = data === null || response.status === 501 || Boolean(data?.error?.includes?.("not configured"));
+  if (!response.ok || data === null) {
     if (response.status === 429) {
       throw new Error("CoinGecko rate limit reached. Please wait a moment and retry.");
     }
-    throw new Error(data?.error || data?.status?.error_message || `API returned ${response.status}.`);
+    const error = new Error(data?.error || data?.status?.error_message || `API returned ${response.status}.`);
+    error.unavailable = unavailable;
+    throw error;
   }
   return data;
 }
@@ -59,7 +63,8 @@ async function request(path, params = {}, { force = false } = {}) {
         return data;
       } catch (err) {
         if (String(err?.message).includes("rate limit")) throw err;
-        proxyDead = true;
+        // One failed request must not switch the proxy off for the whole visit.
+        if (err.unavailable) proxyDead = true;
       }
     }
     const data = await fetchJson(buildDirectUrl(path, params));
@@ -164,4 +169,9 @@ export async function getFxRates(codes, { force = false } = {}) {
     if (quote[code]) rates[code] = quote[code] / quote.usd;
   }
   return rates;
+}
+
+/** Just the coins shown on the homepage, with their price history. */
+export function getHeroCoins(ids) {
+  return request("/coins/markets", { vs_currency: "usd", ids: ids.join(","), sparkline: true });
 }

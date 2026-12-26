@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Picker from "../components/Picker";
 import { Link, useNavigate } from "react-router-dom";
 import Icon from "../components/Icon";
 import CoinLogo from "../components/CoinLogo";
@@ -45,10 +46,7 @@ function HoldingForm({ initial, onClose }) {
     <Modal eyebrow="Portfolio" title={editing ? "Edit holding" : "Add holding"} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <Field label="Asset" htmlFor="h-coin" error={errors.coinId}>
-          <select id="h-coin" value={f.coinId} onChange={set("coinId")} disabled={editing} data-autofocus>
-            <option value="">Select an asset</option>
-            {coins.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.symbol.toUpperCase()})</option>)}
-          </select>
+          <Picker id="h-coin" value={f.coinId} onChange={(v) => set("coinId")({ target: { value: v } })} coins={coins} disabled={editing} />
         </Field>
         <div className="form-row">
           <Field label="Quantity" htmlFor="h-qty" error={errors.quantity}><input id="h-qty" type="number" inputMode="decimal" min="0" step="any" value={f.quantity} onChange={set("quantity")} placeholder="0.25" /></Field>

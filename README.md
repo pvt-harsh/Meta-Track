@@ -5,6 +5,10 @@ Crypto market tracker — live prices, heatmap, watchlist, comparison, calculato
 
 **Stack:** React 19 · Vite · React Router · Supabase (auth + profiles) · CoinGecko via a Vercel serverless proxy.
 
+## Tests
+
+`npm test` checks coin sorting, search and the market data proxy.
+
 ## Run locally
 ```bash
 npm install
@@ -38,7 +42,7 @@ import OrbitHero from "./components/landing/OrbitHero";
 ```
 - `data-orbit-text` marks the block the cards should keep clear of.
 - Loops are seamless by construction (orbits are `sin/cos` of time — nothing respawns).
-- Pauses off-screen and in hidden tabs; honours *reduced motion*; auto-drops trails/blur/shadows if it can't hold ~30fps.
+- Pauses off-screen and in hidden tabs; honours *reduced motion*.
 - Cards are procedurally generated coin art by default. Pass `images` (your own or licensed photos) to use covers instead.
 
 ## Environment

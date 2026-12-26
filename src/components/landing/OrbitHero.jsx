@@ -1,10 +1,15 @@
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { cardData } from "../../lib/heroData";
+import { getHeroCoins } from "../../services/cryptoApi";
+
+const COIN_IDS = { BTC: "bitcoin", ETH: "ethereum", SOL: "solana", BNB: "binancecoin", XRP: "ripple", ADA: "cardano", DOGE: "dogecoin", AVAX: "avalanche-2", DOT: "polkadot", LINK: "chainlink", GRAM: "the-open-network", LTC: "litecoin", ATOM: "cosmos", NEAR: "near", ARB: "arbitrum", OP: "optimism", SUI: "sui", APT: "aptos", INJ: "injective-protocol", TIA: "celestia" };
 
 
 const ASSETS = [
   { s: "BTC", h: 33 }, { s: "ETH", h: 232 }, { s: "SOL", h: 275 }, { s: "BNB", h: 46 },
   { s: "XRP", h: 205 }, { s: "ADA", h: 218 }, { s: "DOGE", h: 42 }, { s: "AVAX", h: 355 },
-  { s: "DOT", h: 322 }, { s: "LINK", h: 222 }, { s: "TON", h: 200 }, { s: "LTC", h: 210 },
+  { s: "DOT", h: 322 }, { s: "LINK", h: 222 }, { s: "GRAM", h: 200 }, { s: "LTC", h: 210 },
   { s: "ATOM", h: 255 }, { s: "NEAR", h: 160 }, { s: "ARB", h: 208 }, { s: "OP", h: 352 },
   { s: "SUI", h: 195 }, { s: "APT", h: 150 }, { s: "INJ", h: 188 }, { s: "TIA", h: 285 },
 ];
@@ -24,18 +29,6 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const easeOut = (t) => 1 - (1 - t) ** 3;
 
-function sparkPath(rnd, up) {
-  const n = 14;
-  let y = 0.5;
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    y += (rnd() - 0.5) * 0.22 + (up ? -0.035 : 0.035);
-    y = clamp(y, 0.08, 0.92);
-    pts.push(`${((i / (n - 1)) * 100).toFixed(1)},${(y * 40).toFixed(1)}`);
-  }
-  return pts.join(" ");
-}
-
 function buildSpecs({ count, images, mobile }) {
   const rnd = mulberry32(20261009);
   const particles = [];
@@ -50,14 +43,11 @@ function buildSpecs({ count, images, mobile }) {
     const h = Math.round(w * ratio);
     const side = rnd() < 0.5 ? 0 : Math.PI;
     const th0 = rnd() < 0.78 ? side + (rnd() + rnd() + rnd() - 1.5) * 1.15 : rnd() * Math.PI * 2;
-    const up = rnd() > 0.38;
+    rnd();
     const variant = thumb ? "chip" : ["art", "price", "chart"][Math.floor(rnd() * 3)];
     const image = images?.length ? images[i % images.length] : null;
-    const card = {
-      id: i, w, h, z, asset, up, variant, image, thumb,
-      change: ((rnd() * 9 + 0.4) * (up ? 1 : -1)).toFixed(1),
-      spark: sparkPath(rnd, up),
-    };
+    for (let n = 0; n < 15; n++) rnd(); // unused draws that keep the card layout exactly as designed
+    const card = { id: i, w, h, z, asset, variant, image, thumb };
     cards.push(card);
     const om = (0.10 + rnd() * 0.07) * (0.55 + z * 0.95);  
     const trail = !mobile && z > 0.62 && rnd() < 0.7 ? 3 : 0;
@@ -72,19 +62,19 @@ function buildSpecs({ count, images, mobile }) {
   return { cards, particles };
 }
 
-const Face = memo(function Face({ c }) {
+const Face = memo(function Face({ c, d }) {
   const style = { "--h": c.asset.h };
   if (c.image) return <span className="oc-face oc-photo" style={{ backgroundImage: `url(${c.image})` }} />;
   if (c.variant === "chip") {
-    return <span className="oc-face oc-chip" style={style}><b>{c.asset.s.slice(0, 3)}</b></span>;
+    return <span className="oc-face oc-chip" style={style}><b>{c.asset.s.slice(0, 4)}</b></span>;
   }
   return (
     <span className={`oc-face oc-${c.variant}`} style={style}>
       {c.variant === "art" && <i className="oc-glyph">{c.asset.s[0]}</i>}
-      <span className="oc-meta"><b>{c.asset.s}</b><em className={c.up ? "up" : "down"}>{c.up ? "+" : ""}{c.change}%</em></span>
-      {c.variant !== "art" && (
+      <span className="oc-meta"><b>{c.asset.s}</b>{d && <em className={d.up ? "up" : "down"}>{d.up ? "+" : ""}{d.change}%</em>}</span>
+      {c.variant !== "art" && d?.spark && (
         <svg className="oc-spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={c.spark} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <polyline points={d.spark} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
       )}
     </span>
@@ -94,6 +84,16 @@ const Face = memo(function Face({ c }) {
 export default function OrbitHero({ play = true, cardCount, speed = 1, images, accentColor, children, className = "" }) {
   const root = useRef(null);
   const els = useRef([]);
+  const moved = useRef(0); // how far the pointer travelled, to tell a tap from a drag
+  const navigate = useNavigate();
+  const [market, setMarket] = useState({});
+  useEffect(() => {
+    let on = true;
+    getHeroCoins(Object.values(COIN_IDS))
+      .then((rows) => on && setMarket(Object.fromEntries(rows.map((r) => [r.id, cardData(r)]))))
+      .catch(() => {}); // no data: cards show the coin name only, never made-up numbers
+    return () => { on = false; };
+  }, []);
   const live = useRef({ play, speed });
   live.current = { play, speed };
 
@@ -113,7 +113,22 @@ export default function OrbitHero({ play = true, cardCount, speed = 1, images, a
     let raf = 0;
     let last = performance.now();
     let visible = true;
-    let acc = 0, frames = 0, settled = false;   
+    let spin = 0, drag = null, hover = false;
+    // Angle of the pointer around the hero's centre, so dragging feels like turning a wheel.
+    const angle = (e) => { const r = host.getBoundingClientRect(); return Math.atan2((e.clientY - r.top - r.height / 2) / r.height, (e.clientX - r.left - r.width / 2) / r.width); };
+    const onDown = (e) => {
+      if (e.button) return;
+      drag = { a: angle(e), x: e.clientX, y: e.clientY, at: performance.now() };
+      moved.current = 0;
+      spin = 0;
+    };
+    const onUp = (e) => {
+      if (drag && performance.now() - drag.at > 100) spin = 0;
+      drag = null;
+      if (e.pointerType === "touch") hover = false;
+    };
+    const onOver = (e) => { hover = Boolean(e.target.closest(".oc:not(.oc-ghost)")); };
+    const onLeave = () => { hover = false; };
 
     const reduced = () => {
       const m = document.documentElement.dataset.motion;
@@ -157,20 +172,27 @@ export default function OrbitHero({ play = true, cardCount, speed = 1, images, a
       }
     }
 
+    function start() {
+      if (raf || !visible || document.hidden) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      const raw = (now - last) / 1000;
-      const dt = Math.min(0.05, raw);
+      const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!visible || document.hidden) return;
-      if (!settled && ip >= 1 && raw < 0.5) {
-        acc += raw; frames += 1;
-        if (frames === 60) { settled = true; if (acc / frames > 0.034) host.dataset.quality = "low"; }
-      }
       const { play: go, speed: sp } = live.current;
       if (go && introAt == null) introAt = now;
       ip = introAt == null ? 0 : easeOut(clamp((now - introAt) / 2000, 0, 1));
-      t += dt * sp;
+      if (!drag) {
+        t += dt * (sp * (hover ? 0.08 : 1) + spin); // slow down under the pointer so a card is easy to catch
+        spin *= Math.pow(0.04, dt);
+      }
       if (introAt == null) return; 
       const k = 1 - Math.pow(1 - 0.08, dt * 60);       
       cur.x += (mouse.x - cur.x) * k;
@@ -179,6 +201,16 @@ export default function OrbitHero({ play = true, cardCount, speed = 1, images, a
     }
 
     function onMove(e) {
+      if (drag) {
+        const a = angle(e);
+        const d = clamp(Math.atan2(Math.sin(a - drag.a), Math.cos(a - drag.a)), -0.2, 0.2) / 0.14;
+        const now = performance.now();
+        spin = clamp(d / (Math.max(8, now - drag.at) / 1000), -40, 40);
+        t += d;
+        drag.a = a;
+        drag.at = now;
+        moved.current = Math.max(moved.current, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+      }
       mouse.x = e.clientX / window.innerWidth - 0.5;
       mouse.y = e.clientY / window.innerHeight - 0.5;
     }
@@ -193,7 +225,12 @@ export default function OrbitHero({ play = true, cardCount, speed = 1, images, a
     ro.observe(host);
     const textEl = host.querySelector("[data-orbit-text]");
     if (textEl) ro.observe(textEl);
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 });
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      host.closest(".lp-hero")?.classList.toggle("is-off", !visible);
+      if (reduced()) return;
+      if (visible) start(); else stop();
+    }, { threshold: 0 });
     io.observe(host);
 
     if (reduced()) {
@@ -203,9 +240,22 @@ export default function OrbitHero({ play = true, cardCount, speed = 1, images, a
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("deviceorientation", onTilt, { passive: true });
-    raf = requestAnimationFrame(frame);
+    const onVisibility = () => (document.hidden ? stop() : start());
+    document.addEventListener("visibilitychange", onVisibility);
+    host.addEventListener("pointerdown", onDown);
+    host.addEventListener("pointerover", onOver);
+    host.addEventListener("pointerleave", onLeave);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    start();
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
+      host.removeEventListener("pointerdown", onDown);
+      host.removeEventListener("pointerover", onOver);
+      host.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      document.removeEventListener("visibilitychange", onVisibility);
       ro.disconnect(); io.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("deviceorientation", onTilt);
@@ -223,8 +273,9 @@ export default function OrbitHero({ play = true, cardCount, speed = 1, images, a
           return (
             <span key={i} ref={(el) => { els.current[i] = el; }}
               className={`oc ${p.k ? "oc-ghost" : ""}`}
-              style={{ width: p.w, height: p.h, "--w": `${p.w}px`, "--h": c.asset.h, zIndex: Math.round(c.z * 100), filter: blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : undefined, opacity: 0 }}>
-              {p.k === 0 && <Face c={c} />}
+              onClick={p.k ? undefined : (e) => { if (moved.current < 8 && Number(e.currentTarget.style.opacity) > 0.2) navigate(`/coin/${COIN_IDS[c.asset.s]}`); }}
+              style={{ width: p.w, height: p.h, "--w": `${p.w}px`, "--h": c.asset.h, zIndex: Math.round(c.z * 100), opacity: 0 }}>
+              <span className="oc-body" style={blur > 0.2 ? { filter: `blur(${blur.toFixed(1)}px)` } : undefined}>{p.k === 0 && <Face c={c} d={market[COIN_IDS[c.asset.s]]} />}</span>
             </span>
           );
         })}

@@ -88,9 +88,9 @@ export function DataProvider({ children }) {
     () => ({
       coins, byId, globalMarket, trending, loading, refreshing, error, updatedAt, refresh, fmtKey,
       fxProblem: fxFailed && settings.currency !== "usd" && !rate,
-      effectiveCurrency,
+      effectiveCurrency, rates,
     }),
-    [coins, byId, globalMarket, trending, loading, refreshing, error, updatedAt, refresh, fmtKey, fxFailed, settings.currency, rate, effectiveCurrency]
+    [coins, byId, globalMarket, trending, loading, refreshing, error, updatedAt, refresh, fmtKey, fxFailed, settings.currency, rate, effectiveCurrency, rates]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

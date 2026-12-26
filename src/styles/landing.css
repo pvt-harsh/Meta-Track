@@ -11,7 +11,7 @@
 .wm { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.058em; font-size: clamp(2.7rem, 10.4vw, 9.4rem); line-height: 1; white-space: nowrap; }
 .wm sup { font-size: 0.17em; font-weight: 500; letter-spacing: 0; vertical-align: top; position: relative; top: 0.5em; margin-left: 0.14em; }
 .wm-modern { font-weight: 700; letter-spacing: -0.065em; font-size: clamp(3rem, 11vw, 10rem); }
-/* ---------- glass wordmark ---------- */
+
 .lp-text { perspective: 1100px; }
 .wm-glass { will-change: transform; filter: drop-shadow(0 12px 30px rgba(10,6,30,.45)) drop-shadow(0 2px 10px rgba(139,108,255,.16)); }
 .wm-l { position: relative; display: inline-block; animation: wm-rise .9s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(.5s + var(--li) * .05s); background: linear-gradient(180deg, rgba(255,255,255,.8) 0%, rgba(255,255,255,.08) 44%, rgba(255,255,255,.3) 58%, rgba(255,255,255,.04) 100%), linear-gradient(180deg, color-mix(in srgb, var(--text) 74%, transparent), color-mix(in srgb, var(--text) 74%, transparent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -32,7 +32,7 @@
 .pillnav .pillnav-logo { padding: 5px 10px; display: grid; place-items: center; }
 .pillnav .pill-cta { background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 38%, transparent); }
 .pillnav .pill-cta:hover { background: var(--text); color: var(--bg); transform: translateY(-1px); }
-.lp-hero { position: relative; height: 100svh; min-height: 620px; overflow: hidden; --p: 0; }
+.lp-hero { position: relative; height: 100svh; min-height: 620px; overflow: hidden; }
 .orbit-hero { position: absolute; inset: 0; perspective: 1400px; perspective-origin: 50% 45%; overflow: hidden; }
 .orbit-glow { position: absolute; inset: 0; background: radial-gradient(55% 48% at 50% 42%, color-mix(in srgb, var(--orbit-glow, var(--accent)) 16%, transparent), transparent 72%); }
 .orbit-stars {
@@ -46,11 +46,12 @@
   background-size: 560px 560px; will-change: transform; animation: drift 90s linear infinite;
 }
 .orbit-hero::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 38%, var(--bg) 100%); opacity: 0.75; }
-.orbit-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; transform-style: preserve-3d; transform: scale(calc(1 + var(--p) * 0.55)); opacity: calc(1 - var(--p) * 1.15); }
-.orbit-content { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: calc(1 - var(--p) * 1.5); transform: translateY(calc(var(--p) * -70px)); }
+.orbit-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; transform-style: preserve-3d; }
+.orbit-content { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 
 .oc { position: absolute; left: 50%; top: 50%; border-radius: 10px; will-change: transform, opacity; backface-visibility: hidden; }
-.oc-ghost { background: linear-gradient(160deg, hsl(var(--h) 70% 52% / 0.6), hsl(calc(var(--h) + 40) 70% 26% / 0.45)); }
+.oc-body { position: absolute; inset: 0; border-radius: inherit; }
+.oc-ghost .oc-body { background: linear-gradient(160deg, hsl(var(--h) 70% 52% / 0.6), hsl(calc(var(--h) + 40) 70% 26% / 0.45)); }
 .oc-face { position: absolute; inset: 0; display: block; border-radius: inherit; overflow: hidden; color: #fff; font-size: calc(var(--w) * 0.125); border: 1px solid rgba(255, 255, 255, 0.13); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32); }
 .oc-art { background: radial-gradient(120% 90% at 18% 8%, hsl(var(--h) 90% 66% / 0.95), transparent 62%), linear-gradient(165deg, hsl(var(--h) 70% 42%), hsl(calc(var(--h) + 55) 70% 15%)); }
 .oc-glyph { position: absolute; right: -0.08em; bottom: -0.3em; font-style: normal; font-weight: 700; font-size: 5.4em; line-height: 1; letter-spacing: -0.06em; opacity: 0.22; }
@@ -100,7 +101,7 @@
 [data-reveal] { opacity: 0; transform: translateY(26px); filter: blur(6px); transition: opacity 0.9s var(--ease) var(--d, 0ms), transform 0.9s var(--ease) var(--d, 0ms), filter 0.9s var(--ease) var(--d, 0ms); }
 [data-reveal].in { opacity: 1; transform: none; filter: none; }
 .bento-grid { display: grid; gap: 14px; margin-top: 52px; grid-template-columns: repeat(4, 1fr); grid-template-areas: "btc btc alert heat" "btc btc portfolio watch"; perspective: 1400px; }
-.bento-card { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 22px; min-height: 178px; text-align: left; border-radius: 22px; background: color-mix(in srgb, var(--surface) 78%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06); backdrop-filter: blur(18px) saturate(1.35); -webkit-backdrop-filter: blur(18px) saturate(1.35); overflow: hidden; will-change: transform; transition: border-color 0.35s; }
+.bento-card { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 22px; min-height: 178px; text-align: left; border-radius: 22px; background: color-mix(in srgb, var(--surface) 78%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06); overflow: hidden; will-change: transform; transition: border-color 0.35s; }
 .bento-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .bento-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(440px circle at var(--sx, 50%) var(--sy, 50%), color-mix(in srgb, var(--accent) 17%, transparent), transparent 46%); opacity: 0; transition: opacity 0.45s; }
 .bento-grid:hover .bento-card::before { opacity: 1; }
@@ -175,9 +176,9 @@
 @keyframes gate-beam { to { --ga: 360deg; } }
 .gate-pro { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), color-mix(in srgb, var(--surface) 88%, transparent) 65%); }
 .btn-shine { position: relative; overflow: hidden; isolation: isolate; }
-.btn-shine::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -70%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent); transform: skewX(-18deg); animation: shine 6.5s ease-in-out infinite; pointer-events: none; }
+.btn-shine::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -70%; width: 45%; will-change: transform; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent); transform: skewX(-18deg); animation: shine 6.5s ease-in-out infinite; pointer-events: none; }
 .btn-shine:hover::after { animation-duration: 1.1s; }
-@keyframes shine { 0%, 55% { left: -70%; } 85%, 100% { left: 140%; } }
+@keyframes shine { 0%, 55% { transform: translateX(0) skewX(-18deg); } 85%, 100% { transform: translateX(470%) skewX(-18deg); } }
 .gate li .icon { color: var(--up); }
 
 .marquee { overflow: hidden; padding: 20px 0; border-block: 1px solid var(--line); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
@@ -233,6 +234,18 @@
   .feat-grid { grid-template-columns: 1fr; }
 }
 @media (hover: none) { .feat.in:hover { transform: none; } }
-.orbit-hero[data-quality="low"] .oc-ghost, .orbit-hero[data-quality="low"] .orbit-stars { display: none; }
-.orbit-hero[data-quality="low"] .oc { filter: none !important; }
-.orbit-hero[data-quality="low"] .oc-face { box-shadow: none; }
+
+/* Pause hero animations once it is scrolled out of view */
+.lp-hero.is-off *, .lp-hero.is-off *::before { animation-play-state: paused !important; }
+
+/* Hero dissolves into the next section instead of ending in a hard edge */
+.orbit-hero::before { content: ""; position: absolute; inset: auto 0 0; height: 36%; z-index: 4; pointer-events: none; background: linear-gradient(transparent, var(--bg) 94%); }
+/* Grab, spin and open the coins */
+.orbit-hero { touch-action: pan-y; user-select: none; cursor: grab; }
+.orbit-hero:active { cursor: grabbing; }
+.oc:not(.oc-ghost) { pointer-events: auto; cursor: pointer; }
+.oc-body { transition: transform 0.2s var(--ease); }
+.oc:not(.oc-ghost):hover .oc-body { transform: scale(1.15); filter: none !important; }
+.hero-hint { margin-top: 14px; font-size: 0.8rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="full"]) .hero-hint { display: none; } }
+:root[data-motion="reduced"] .hero-hint { display: none; }

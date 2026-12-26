@@ -98,8 +98,16 @@ const DEMO = [
 ];
 function PaletteDemo() {
   const [step, setStep] = useState({ n: 0, len: 0, dir: 1 });
+  const [seen, setSeen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, []);
   useEffect(() => {
     if (motionReduced()) { setStep({ n: 0, len: DEMO[0].q.length, dir: 1 }); return undefined; }
+    if (!seen) return undefined;
     const { n, len, dir } = step;
     const word = DEMO[n].q;
     let delay = dir === 1 ? 95 : 35;
@@ -110,11 +118,11 @@ function PaletteDemo() {
     else { delay = 350; next = { n: (n + 1) % DEMO.length, len: 0, dir: 1 }; }
     const id = setTimeout(() => setStep(next), delay);
     return () => clearTimeout(id);
-  }, [step]);
+  }, [step, seen]);
   const cur = DEMO[step.n];
   const shown = cur.q.slice(0, step.len);
   return (
-    <div className="demo-pal" aria-hidden="true">
+    <div className="demo-pal" ref={box} aria-hidden="true">
       <div className="demo-pal-in"><Icon name="search" size={16} /><span>{shown}<i className="caret" /></span><kbd>Ctrl K</kbd></div>
       <ul>
         {shown.length > 1 && cur.rows.map(([ic, t, s], k) => (
@@ -151,11 +159,19 @@ export default function Landing() {
   useEffect(() => {
     if (motionReduced()) return undefined;
     let raf = 0;
+    let prev = -1;
+    const layer = stage.current?.querySelector(".orbit-layer");
+    const content = stage.current?.querySelector(".orbit-content");
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const p = Math.min(1, window.scrollY / (window.innerHeight * 0.9));
-        stage.current?.style.setProperty("--p", p.toFixed(3));
+        if (p === prev || !layer || !content) return;
+        prev = p;
+        layer.style.transform = `scale(${(1 + p * 0.55).toFixed(3)})`;
+        layer.style.opacity = Math.max(0, 1 - p * 1.15).toFixed(3);
+        content.style.transform = `translate3d(0, ${(p * -70).toFixed(1)}px, 0)`;
+        content.style.opacity = Math.max(0, 1 - p * 1.5).toFixed(3);
       });
     };
     onScroll();
@@ -169,7 +185,7 @@ export default function Landing() {
   // ease back to rest when the pointer idles or leaves. Direct DOM writes only —
   // no React re-renders per mousemove; transform-only (GPU-friendly).
   useEffect(() => {
-    if (motionReduced()) return undefined;
+    if (motionReduced() || window.matchMedia("(pointer: coarse)").matches) return undefined;
     const wm = wmRef.current;
     if (!wm) return undefined;
     const RX = 20, RY = 14, RRX = 5, RRY = 7;
@@ -248,6 +264,7 @@ export default function Landing() {
             <div className="lp-cta">
               <button type="button" className="btn-hero" onClick={toApp}>Open dashboard <Icon name="arrowRight" size={16} /></button>
             </div>
+            <p className="hero-hint">Drag to spin the coins. Tap one to open it.</p>
           </div>
         </OrbitHero>
         <ThemeToggle />

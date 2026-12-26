@@ -29,17 +29,18 @@ export default function BentoGrid() {
       rect = el.getBoundingClientRect();
       tx = (e.clientX - rect.left) / rect.width - 0.5;
       ty = (e.clientY - rect.top) / rect.height - 0.5;
+      kick();
     };
-    const onLeave = () => { tx = 0; ty = 0; };
+    const onLeave = () => { tx = 0; ty = 0; kick(); };
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerleave", onLeave);
 
     const loop = () => {
-      raf = requestAnimationFrame(loop);
-      if (document.hidden) return;
+      raf = 0;
       cx += (tx - cx) * 0.1;
       cy += (ty - cy) * 0.1;
       if (Math.abs(tx - cx) < 0.0005 && Math.abs(ty - cy) < 0.0005) return;
+      kick();
       const w = rect ? rect.width : el.clientWidth;
       const h = rect ? rect.height : el.clientHeight;
       const mx = (cx + 0.5) * w, my = (cy + 0.5) * h;
@@ -53,7 +54,7 @@ export default function BentoGrid() {
         card.style.setProperty("--sy", `${(my - card.offsetTop).toFixed(1)}px`);
       }
     };
-    raf = requestAnimationFrame(loop);
+    function kick() { if (!raf) raf = requestAnimationFrame(loop); }
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
